@@ -1,0 +1,16 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "EcoFlow Local",
+        "description": "Avvia un broker MQTT TLS locale integrato per dispositivi EcoFlow. Reindirizza sul router la porta 8883 dell'EcoFlow verso questo host Home Assistant sulla porta configurata qui sotto.",
+        "data": {
+          "port": "Porta MQTT TLS locale"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "EcoFlow Local è già configurato su questa porta."
+    }
+  }
+}

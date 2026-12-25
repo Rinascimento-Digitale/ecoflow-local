@@ -1,0 +1,23 @@
+services:
+  ecoflow-broker:
+    container_name: ecoflow-broker
+    build:
+      context: ./mosquitto
+    restart: unless-stopped
+    volumes:
+      - ./certs:/mosquitto/certs
+    ports:
+      - "18883:18883"
+
+  ecoflow-bridge:
+    container_name: ecoflow-bridge
+    build:
+      context: .
+    restart: unless-stopped
+    depends_on:
+      - ecoflow-broker
+    env_file:
+      - .env
+    environment:
+      EF_MQTT_HOST: ecoflow-broker
+      EF_MQTT_PORT: "1884"
