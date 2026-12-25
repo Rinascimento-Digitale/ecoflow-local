@@ -13,6 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    AC_FREQ_OPTIONS,
     DC_CHARGE_CURRENT_OPTIONS,
     DOMAIN,
     SCREEN_TIMEOUT_OPTIONS,
@@ -62,6 +63,12 @@ SELECTS: tuple[EcoFlowSelectDescription, ...] = (
         options_map=TIMEOUT_MIN_OPTIONS, options=list(TIMEOUT_MIN_OPTIONS),
         icon="mdi:timer-off-outline", entity_category=EntityCategory.CONFIG,
         cmd_builder=lambda v, st: {"moduleType": 5, "operateType": "carStandby", "params": {"standbyMins": v}},
+    ),
+    EcoFlowSelectDescription(
+        key="ac_out_freq", name="AC Output Frequency", data_keys=("mppt.cfgAcOutFreq",),
+        options_map=AC_FREQ_OPTIONS, options=list(AC_FREQ_OPTIONS),
+        icon="mdi:sine-wave", entity_category=EntityCategory.CONFIG,
+        cmd_builder=lambda v, st: {"moduleType": 5, "operateType": "acOutCfg", "params": {"enabled": 255, "out_voltage": -1, "out_freq": v, "xboost": 255}},
     ),
 )
 

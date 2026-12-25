@@ -42,3 +42,8 @@ DC_CHARGE_CURRENT_OPTIONS: dict[str, int] = {
     "6A": 6000,
     "8A": 8000,
 }
+
+AC_FREQ_OPTIONS: dict[str, int] = {
+    "50 Hz": 50,
+    "60 Hz": 60,
+}

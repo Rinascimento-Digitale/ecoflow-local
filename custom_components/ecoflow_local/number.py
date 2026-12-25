@@ -54,6 +54,12 @@ NUMBERS: tuple[EcoFlowNumberDescription, ...] = (
         icon="mdi:battery-lock-open", entity_category=EntityCategory.CONFIG,
         cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "watthConfig", "params": {"isConfig": 1, "bpPowerSoc": v, "minDsgSoc": 0, "minChgSoc": 0}},
     ),
+    EcoFlowNumberDescription(
+        key="screen_brightness", name="Screen Brightness", data_keys=("pd.brightLevel",),
+        native_min_value=0, native_max_value=3, native_step=1,
+        mode=NumberMode.SLIDER, icon="mdi:brightness-6", entity_category=EntityCategory.CONFIG,
+        cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "lcdCfg", "params": {"brighLevel": v, "delayOff": int(st.get("pd.lcdOffSec", 300))}},
+    ),
 )
 
 

@@ -14,10 +14,10 @@ By redirecting TCP port `8883` from the EcoFlow unit to your Home Assistant host
 
 ## Supported Entities (DELTA 2)
 
-- **Sensors (29):** Combined & Main Battery Level (%), Battery Health (SOH), Cycles, Total/AC/Solar/DC/USB-A/USB-QC/Type-C Power (W), AC In/Out Voltage (V), Solar Voltage & Current, Charge/Discharge Remaining Time, Battery & Inverter Temperatures, Battery & Min/Max Cell Voltages, Remaining & Full Capacity (mAh).
-- **Switches (8):** AC Output, X-Boost, USB Output, DC 12V Output, Beeper, AC Always On, Solar Priority, Backup Reserve.
-- **Numbers (4):** AC Charging Power (200–1200 W), Max Charge Level (50–100%), Min Discharge Level (0–30%), Backup Reserve Level (5–100%).
-- **Selects (5):** DC Charge Current (4A/6A/8A), Screen Timeout, Unit Timeout, AC Timeout, DC Timeout.
+- **Sensors (36):** Combined & Main Battery Level (%), Battery Health (SOH), Cycles, Total/AC/Solar/DC/USB-A/USB-QC/Type-C Power (W), AC In/Out Voltage (V), Solar Voltage & Current, Charge/Discharge Remaining Time, Battery & Inverter Temperatures, Battery & Min/Max Cell Voltages, Remaining & Full Capacity (mAh), plus optional Extra Battery (Slave BMS) sensors.
+- **Switches (9):** AC Output, X-Boost, USB Output, DC 12V Output, Beeper, AC Always On, Solar Priority, Backup Reserve, AC Charging Pause.
+- **Numbers (5):** AC Charging Power (200–1200 W), Max Charge Level (50–100%), Min Discharge Level (0–30%), Backup Reserve Level (5–100%), Screen Brightness (0–3).
+- **Selects (6):** DC Charge Current (4A/6A/8A), Screen Timeout, Unit Timeout, AC Timeout, DC Timeout, AC Output Frequency (50/60 Hz).
 
 ---
 

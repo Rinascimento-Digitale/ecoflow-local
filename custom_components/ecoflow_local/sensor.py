@@ -196,6 +196,43 @@ SENSORS: tuple[EcoFlowSensorDescription, ...] = (
         native_unit_of_measurement="mAh", state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
+    # Optional Extra Battery (Slave BMS) — disabled by default until attached
+    EcoFlowSensorDescription(
+        key="slave_soc", name="Extra Battery Level", data_keys=("bms_slave.soc",),
+        device_class=SensorDeviceClass.BATTERY, native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT, entity_registry_enabled_default=False,
+    ),
+    EcoFlowSensorDescription(
+        key="slave_soh", name="Extra Battery Health", data_keys=("bms_slave.soh",),
+        native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC, entity_registry_enabled_default=False,
+    ),
+    EcoFlowSensorDescription(
+        key="slave_in_watts", name="Extra Battery In Power", data_keys=("bms_slave.inputWatts",),
+        device_class=SensorDeviceClass.POWER, native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT, entity_registry_enabled_default=False,
+    ),
+    EcoFlowSensorDescription(
+        key="slave_out_watts", name="Extra Battery Out Power", data_keys=("bms_slave.outputWatts",),
+        device_class=SensorDeviceClass.POWER, native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT, entity_registry_enabled_default=False,
+    ),
+    EcoFlowSensorDescription(
+        key="slave_temp", name="Extra Battery Temperature", data_keys=("bms_slave.temp",),
+        device_class=SensorDeviceClass.TEMPERATURE, native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT, entity_registry_enabled_default=False,
+    ),
+    EcoFlowSensorDescription(
+        key="slave_cycles", name="Extra Battery Cycles", data_keys=("bms_slave.cycles",),
+        state_class=SensorStateClass.TOTAL_INCREASING, icon="mdi:battery-sync",
+        entity_category=EntityCategory.DIAGNOSTIC, entity_registry_enabled_default=False,
+    ),
+    EcoFlowSensorDescription(
+        key="slave_vol", name="Extra Battery Voltage", data_keys=("bms_slave.vol",),
+        device_class=SensorDeviceClass.VOLTAGE, native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        state_class=SensorStateClass.MEASUREMENT, entity_category=EntityCategory.DIAGNOSTIC,
+        transform=_scale(0.001, 2), entity_registry_enabled_default=False,
+    ),
 )
 
 

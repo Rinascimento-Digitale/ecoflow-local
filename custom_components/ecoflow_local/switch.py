@@ -67,6 +67,11 @@ SWITCHES: tuple[EcoFlowSwitchDescription, ...] = (
         icon="mdi:battery-lock", entity_category=EntityCategory.CONFIG,
         cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "watthConfig", "params": {"isConfig": v, "bpPowerSoc": int(st.get("pd.bpPowerSoc", 50)) if v else 0, "minChgSoc": 0, "minDsgSoc": 0}},
     ),
+    EcoFlowSwitchDescription(
+        key="ac_chg_pause", name="AC Charging Pause", data_keys=("mppt.chgPauseFlag",),
+        icon="mdi:pause-circle-outline", entity_category=EntityCategory.CONFIG,
+        cmd_builder=lambda v, st: {"moduleType": 5, "operateType": "acChgCfg", "params": {"chgWatts": int(st.get("mppt.cfgChgWatts", 500)), "chgPauseFlag": 1 if v else 0}},
+    ),
 )
 
 
