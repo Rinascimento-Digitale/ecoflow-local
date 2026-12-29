@@ -26,10 +26,9 @@ By redirecting TCP port `8883` from the EcoFlow unit to your Home Assistant host
 Runs a lightweight embedded `asyncio` MQTT 5.0 TLS server directly inside Home Assistant. No external MQTT broker or Docker container needed.
 
 ### 1. Install via HACS
-1. In Home Assistant, open **HACS → Custom repositories**.
-2. Add `https://github.com/Rinascimento-Digitale/ecoflow-local` with category **Integration**.
-3. Install **EcoFlow Local** and restart Home Assistant.
-4. Go to **Settings → Devices & Services → Add Integration → EcoFlow Local** and configure:
+1. In Home Assistant, open **HACS** and search for **EcoFlow Local**.
+2. Download **EcoFlow Local** and restart Home Assistant.
+3. Go to **Settings → Devices & Services → Add Integration → EcoFlow Local** and configure:
    - **Local MQTT TLS port** (default `18883`)
    - **Allowed source IP(s) or CIDR(s)**: the source IP Home Assistant will see for incoming connections — either your EcoFlow unit's static IP (e.g. `192.168.1.50`) or your router's LAN IP (e.g. `192.168.1.1`) when using the hairpin NAT rule below. Connections from any other host are rejected.
    - **Allowed device serial number(s)**: your EcoFlow unit's serial number (e.g. `R331...`, comma-separated if you have multiple units). Telemetry for unconfigured serials is ignored.
