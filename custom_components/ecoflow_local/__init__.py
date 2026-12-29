@@ -5,10 +5,17 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 
-from .const import CONF_PORT, DEFAULT_PORT, DOMAIN
+from .const import (
+    CONF_ALLOWED_HOSTS,
+    CONF_ALLOWED_SERIALS,
+    CONF_PORT,
+    DEFAULT_PORT,
+    DOMAIN,
+)
 from .coordinator import EcoFlowLocalCoordinator
+from .mqtt_server import parse_allowed_networks, parse_allowed_serials
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -21,7 +28,24 @@ PLATFORMS: list[Platform] = [
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up EcoFlow Local from a config entry."""
     port = int(entry.data.get(CONF_PORT, DEFAULT_PORT))
-    coordinator = EcoFlowLocalCoordinator(hass, entry.entry_id, port)
+    raw_hosts = entry.data.get(CONF_ALLOWED_HOSTS, "")
+    raw_serials = entry.data.get(CONF_ALLOWED_SERIALS, "")
+    try:
+        allowed_networks = parse_allowed_networks(str(raw_hosts))
+        allowed_serials = parse_allowed_serials(str(raw_serials))
+    except ValueError as err:
+        raise ConfigEntryError(
+            "EcoFlow Local requires valid allowed source IP(s) and device serial number(s); "
+            f"reconfigure the integration ({err})"
+        ) from err
+
+    coordinator = EcoFlowLocalCoordinator(
+        hass,
+        entry.entry_id,
+        port,
+        allowed_networks=allowed_networks,
+        allowed_serials=allowed_serials,
+    )
     try:
         await coordinator.async_start()
     except OSError as err:

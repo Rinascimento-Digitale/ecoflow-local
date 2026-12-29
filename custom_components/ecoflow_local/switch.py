@@ -13,7 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, SIGNAL_NEW_DEVICE
-from .coordinator import EcoFlowLocalCoordinator
+from .coordinator import EcoFlowLocalCoordinator, require_state_int
 from .entity import EcoFlowLocalEntity
 
 
@@ -55,7 +55,7 @@ SWITCHES: tuple[EcoFlowSwitchDescription, ...] = (
     EcoFlowSwitchDescription(
         key="ac_always_on", name="AC Always On", data_keys=("pd.acAutoOutConfig",),
         icon="mdi:power-cycle", entity_category=EntityCategory.CONFIG,
-        cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "acAutoOutConfig", "params": {"acAutoOutConfig": v, "minAcOutSoc": int(st.get("ems.minDsgSoc", 5)) + 5}},
+        cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "acAutoOutConfig", "params": {"acAutoOutConfig": v, "minAcOutSoc": require_state_int(st, "ems.minDsgSoc") + 5}},
     ),
     EcoFlowSwitchDescription(
         key="pv_prio", name="Solar Priority", data_keys=("pd.pvChgPrioSet",),
@@ -65,12 +65,12 @@ SWITCHES: tuple[EcoFlowSwitchDescription, ...] = (
     EcoFlowSwitchDescription(
         key="backup_reserve_enabled", name="Backup Reserve", data_keys=("pd.watchIsConfig",),
         icon="mdi:battery-lock", entity_category=EntityCategory.CONFIG,
-        cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "watthConfig", "params": {"isConfig": v, "bpPowerSoc": int(st.get("pd.bpPowerSoc", 50)) if v else 0, "minChgSoc": 0, "minDsgSoc": 0}},
+        cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "watthConfig", "params": {"isConfig": v, "bpPowerSoc": require_state_int(st, "pd.bpPowerSoc") if v else 0, "minChgSoc": 0, "minDsgSoc": 0}},
     ),
     EcoFlowSwitchDescription(
         key="ac_chg_pause", name="AC Charging Pause", data_keys=("mppt.chgPauseFlag",),
         icon="mdi:pause-circle-outline", entity_category=EntityCategory.CONFIG,
-        cmd_builder=lambda v, st: {"moduleType": 5, "operateType": "acChgCfg", "params": {"chgWatts": int(st.get("mppt.cfgChgWatts", 500)), "chgPauseFlag": 1 if v else 0}},
+        cmd_builder=lambda v, st: {"moduleType": 5, "operateType": "acChgCfg", "params": {"chgWatts": require_state_int(st, "mppt.cfgChgWatts"), "chgPauseFlag": 1 if v else 0}},
     ),
 )
 

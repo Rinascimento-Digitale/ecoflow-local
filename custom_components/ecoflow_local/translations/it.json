@@ -3,14 +3,37 @@
     "step": {
       "user": {
         "title": "EcoFlow Local",
-        "description": "Avvia un broker MQTT TLS locale integrato per dispositivi EcoFlow. Reindirizza sul router la porta 8883 dell'EcoFlow verso questo host Home Assistant sulla porta configurata qui sotto.",
+        "description": "Avvia un broker MQTT TLS locale integrato per i tuoi dispositivi EcoFlow. Limita l'accesso agli IP sorgente visti da Home Assistant (l'IP del dispositivo EcoFlow o l'IP LAN del router se usi hairpin NAT) e ai numeri di serie dei dispositivi.",
         "data": {
-          "port": "Porta MQTT TLS locale"
+          "port": "Porta MQTT TLS locale",
+          "allowed_hosts": "IP o CIDR sorgente consentiti",
+          "allowed_serials": "Numeri di serie dei dispositivi consentiti"
+        },
+        "data_description": {
+          "allowed_hosts": "Indirizzi IP o CIDR separati da virgola autorizzati a connettersi (es. 192.168.1.50 oppure l'IP del router 192.168.1.1 se usi hairpin NAT).",
+          "allowed_serials": "Numeri di serie EcoFlow separati da virgola autorizzati a inviare telemetria (es. R331ZAB123456789)."
+        }
+      },
+      "reconfigure": {
+        "title": "Riconfigura EcoFlow Local",
+        "description": "Aggiorna gli IP sorgente e i numeri di serie dei dispositivi EcoFlow consentiti.",
+        "data": {
+          "allowed_hosts": "IP o CIDR sorgente consentiti",
+          "allowed_serials": "Numeri di serie dei dispositivi consentiti"
+        },
+        "data_description": {
+          "allowed_hosts": "Indirizzi IP o CIDR separati da virgola autorizzati a connettersi (es. 192.168.1.50 oppure l'IP del router 192.168.1.1 se usi hairpin NAT).",
+          "allowed_serials": "Numeri di serie EcoFlow separati da virgola autorizzati a inviare telemetria (es. R331ZAB123456789)."
         }
       }
     },
+    "error": {
+      "invalid_allowed_hosts": "Inserisci uno o più indirizzi IP o CIDR validi (wildcard 0.0.0.0/0 non consentito).",
+      "invalid_allowed_serials": "Inserisci almeno un numero di serie EcoFlow."
+    },
     "abort": {
-      "already_configured": "EcoFlow Local è già configurato su questa porta."
+      "already_configured": "EcoFlow Local è già configurato su questa porta.",
+      "reconfigure_successful": "Configurazione aggiornata."
     }
   }
 }

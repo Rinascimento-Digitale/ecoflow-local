@@ -11,12 +11,23 @@ from pathlib import Path
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import DOMAIN, SIGNAL_DEVICE_UPDATE, SIGNAL_NEW_DEVICE, TYPECODE_PREFIX
-from .mqtt_server import EcoFlowMqttServer, ensure_self_signed_cert
+from .mqtt_server import EcoFlowMqttServer, IPNetwork, ensure_self_signed_cert
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def require_state_int(state: dict[str, Any], key: str) -> int:
+    """Return an integer value reported by the device or raise HomeAssistantError."""
+    val = state.get(key)
+    if val is None:
+        raise HomeAssistantError(
+            f"Cannot apply setting because the device has not reported '{key}' yet"
+        )
+    return int(val)
 
 _RE_POST = re.compile(r"^/sys/([^/]+)/([^/]+)/thing/property/post$")
 _RE_REPLY = re.compile(r"^/sys/([^/]+)/([^/]+)/thing/property/(set_reply|get_reply)$")
@@ -51,10 +62,19 @@ class EcoFlowDeviceState:
 class EcoFlowLocalCoordinator:
     """Coordinates the local MQTT TLS server and device states."""
 
-    def __init__(self, hass: HomeAssistant, entry_id: str, port: int) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        port: int,
+        allowed_networks: tuple[IPNetwork, ...],
+        allowed_serials: frozenset[str],
+    ) -> None:
         self.hass = hass
         self.entry_id = entry_id
         self.port = port
+        self._allowed_networks = allowed_networks
+        self._allowed_serials = allowed_serials
         self.devices: dict[str, EcoFlowDeviceState] = {}
         self._client_to_sns: dict[str, set[str]] = {}
         self._msg_id = random.randint(100000, 900000)
@@ -73,6 +93,7 @@ class EcoFlowLocalCoordinator:
             on_message=self._handle_message,
             on_connect=self._handle_connect,
             on_disconnect=self._handle_disconnect,
+            allowed_networks=self._allowed_networks,
         )
         await self._server.start()
 
@@ -123,6 +144,9 @@ class EcoFlowLocalCoordinator:
         m_ota = _RE_OTA.match(topic)
         if m_ota:
             ptype, sn = m_ota.groups()
+            if not self._is_serial_allowed(sn):
+                _LOGGER.warning("Ignoring OTA message for unconfigured EcoFlow serial %s", sn)
+                return
             dev = self._ensure_device(ptype, sn)
             self._bind_client(dev, client_id)
             mods = payload.get("params")
@@ -134,6 +158,8 @@ class EcoFlowLocalCoordinator:
 
         m_reply = _RE_REPLY.match(topic)
         if m_reply:
+            if not self._is_serial_allowed(m_reply.group(2)):
+                return
             _LOGGER.debug("EcoFlow %s for %s: %s", m_reply.group(3), m_reply.group(2), payload)
             return
 
@@ -141,6 +167,9 @@ class EcoFlowLocalCoordinator:
         if not m_post:
             return
         ptype, sn = m_post.groups()
+        if not self._is_serial_allowed(sn):
+            _LOGGER.warning("Ignoring telemetry for unconfigured EcoFlow serial %s", sn)
+            return
         params = payload.get("params")
         if not isinstance(params, dict):
             return
@@ -158,6 +187,9 @@ class EcoFlowLocalCoordinator:
             dev.discovered = True
             async_dispatcher_send(self.hass, f"{SIGNAL_NEW_DEVICE}_{self.entry_id}", sn)
         async_dispatcher_send(self.hass, f"{SIGNAL_DEVICE_UPDATE}_{sn}")
+
+    def _is_serial_allowed(self, sn: str) -> bool:
+        return sn.upper() in self._allowed_serials
 
     def _ensure_device(self, product_type: str, sn: str) -> EcoFlowDeviceState:
         dev = self.devices.get(sn)

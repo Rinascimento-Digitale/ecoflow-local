@@ -3,14 +3,37 @@
     "step": {
       "user": {
         "title": "EcoFlow Local",
-        "description": "Start an embedded local MQTT TLS broker for EcoFlow devices. Redirect port 8883 from your EcoFlow device on your router to this Home Assistant host on the port configured below.",
+        "description": "Start an embedded local MQTT TLS broker for your EcoFlow device(s). Restrict access to the source IP(s) Home Assistant sees (your EcoFlow device IP, or your router LAN IP when using hairpin NAT) and your device serial number(s).",
         "data": {
-          "port": "Local MQTT TLS port"
+          "port": "Local MQTT TLS port",
+          "allowed_hosts": "Allowed source IP(s) or CIDR(s)",
+          "allowed_serials": "Allowed device serial number(s)"
+        },
+        "data_description": {
+          "allowed_hosts": "Comma-separated IP addresses or CIDRs allowed to connect (e.g. 192.168.1.50 or your router IP 192.168.1.1 when using hairpin NAT).",
+          "allowed_serials": "Comma-separated EcoFlow serial numbers allowed to report telemetry (e.g. R331ZAB123456789)."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure EcoFlow Local",
+        "description": "Update the allowed source IP(s) and EcoFlow device serial number(s).",
+        "data": {
+          "allowed_hosts": "Allowed source IP(s) or CIDR(s)",
+          "allowed_serials": "Allowed device serial number(s)"
+        },
+        "data_description": {
+          "allowed_hosts": "Comma-separated IP addresses or CIDRs allowed to connect (e.g. 192.168.1.50 or your router IP 192.168.1.1 when using hairpin NAT).",
+          "allowed_serials": "Comma-separated EcoFlow serial numbers allowed to report telemetry (e.g. R331ZAB123456789)."
         }
       }
     },
+    "error": {
+      "invalid_allowed_hosts": "Enter one or more valid IP addresses or CIDRs (wildcard 0.0.0.0/0 is not allowed).",
+      "invalid_allowed_serials": "Enter at least one EcoFlow device serial number."
+    },
     "abort": {
-      "already_configured": "EcoFlow Local is already configured on this port."
+      "already_configured": "EcoFlow Local is already configured on this port.",
+      "reconfigure_successful": "Configuration updated."
     }
   }
 }

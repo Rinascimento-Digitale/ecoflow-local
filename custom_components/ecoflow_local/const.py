@@ -3,6 +3,8 @@
 DOMAIN = "ecoflow_local"
 
 CONF_PORT = "port"
+CONF_ALLOWED_HOSTS = "allowed_hosts"
+CONF_ALLOWED_SERIALS = "allowed_serials"
 DEFAULT_PORT = 18883
 
 SIGNAL_NEW_DEVICE = f"{DOMAIN}_new_device"

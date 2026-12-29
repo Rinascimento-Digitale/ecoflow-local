@@ -13,7 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, SIGNAL_NEW_DEVICE
-from .coordinator import EcoFlowLocalCoordinator
+from .coordinator import EcoFlowLocalCoordinator, require_state_int
 from .entity import EcoFlowLocalEntity
 
 
@@ -58,7 +58,7 @@ NUMBERS: tuple[EcoFlowNumberDescription, ...] = (
         key="screen_brightness", name="Screen Brightness", data_keys=("pd.brightLevel",),
         native_min_value=0, native_max_value=3, native_step=1,
         mode=NumberMode.SLIDER, icon="mdi:brightness-6", entity_category=EntityCategory.CONFIG,
-        cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "lcdCfg", "params": {"brighLevel": v, "delayOff": int(st.get("pd.lcdOffSec", 300))}},
+        cmd_builder=lambda v, st: {"moduleType": 1, "operateType": "lcdCfg", "params": {"brighLevel": v, "delayOff": require_state_int(st, "pd.lcdOffSec")}},
     ),
 )
 

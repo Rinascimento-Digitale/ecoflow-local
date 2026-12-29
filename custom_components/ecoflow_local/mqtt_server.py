@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import ipaddress
 import logging
+import re
 import ssl
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Callable
 
@@ -19,6 +22,53 @@ _LOGGER = logging.getLogger(__name__)
 MAX_PACKET_SIZE = 1024 * 1024  # 1 MiB safety cap
 DEFAULT_IDLE_TIMEOUT = 180.0
 CONNECT_TIMEOUT = 15.0
+
+IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+def parse_allowed_networks(raw: str | Iterable[str]) -> tuple[IPNetwork, ...]:
+    """Parse a comma/whitespace-separated list of IP addresses or CIDRs.
+
+    Rejects empty lists and wildcard networks (0.0.0.0/0, ::/0).
+    """
+    tokens = (
+        [t for t in re.split(r"[\s,;]+", raw.strip()) if t]
+        if isinstance(raw, str)
+        else [str(t).strip() for t in raw if str(t).strip()]
+    )
+    if not tokens:
+        raise ValueError("At least one allowed IP address or CIDR is required")
+
+    networks: list[IPNetwork] = []
+    for token in tokens:
+        net = ipaddress.ip_network(token, strict=False)
+        if net.prefixlen == 0:
+            raise ValueError(f"Wildcard network '{token}' is not allowed")
+        networks.append(net)
+    return tuple(networks)
+
+
+def parse_allowed_serials(raw: str | Iterable[str]) -> frozenset[str]:
+    """Parse a comma/whitespace-separated list of EcoFlow device serial numbers."""
+    tokens = (
+        [t.upper() for t in re.split(r"[\s,;]+", raw.strip()) if t]
+        if isinstance(raw, str)
+        else [str(t).strip().upper() for t in raw if str(t).strip()]
+    )
+    if not tokens:
+        raise ValueError("At least one device serial number is required")
+    return frozenset(tokens)
+
+
+def is_peer_allowed(peer_ip: str, allowed_networks: tuple[IPNetwork, ...]) -> bool:
+    """Return True if peer_ip falls within any of allowed_networks."""
+    try:
+        addr = ipaddress.ip_address(peer_ip)
+    except ValueError:
+        return False
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        addr = addr.ipv4_mapped
+    return any(addr in net for net in allowed_networks)
 
 
 def ensure_self_signed_cert(cert_dir: Path) -> tuple[Path, Path]:
@@ -175,6 +225,8 @@ class EcoFlowMqttServer:
         on_message: Callable[[str, str, bytes], None],
         on_connect: Callable[[str], None] | None = None,
         on_disconnect: Callable[[str], None] | None = None,
+        allowed_networks: Iterable[IPNetwork] | None = None,
+        allowed_client_ids: Iterable[str] | None = None,
     ) -> None:
         self._host = host
         self._port = port
@@ -183,6 +235,14 @@ class EcoFlowMqttServer:
         self._on_message = on_message
         self._on_connect = on_connect
         self._on_disconnect = on_disconnect
+        self._allowed_networks: tuple[IPNetwork, ...] | None = (
+            tuple(allowed_networks) if allowed_networks is not None else None
+        )
+        self._allowed_client_ids: frozenset[str] | None = (
+            frozenset(cid.strip().upper() for cid in allowed_client_ids if cid.strip())
+            if allowed_client_ids is not None
+            else None
+        )
         self._server: asyncio.AbstractServer | None = None
         self._sessions: dict[str, _ClientSession] = {}
         self._tasks: set[asyncio.Task[None]] = set()
@@ -243,8 +303,19 @@ class EcoFlowMqttServer:
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
         peer = writer.get_extra_info("peername")
+        peer_ip = peer[0] if isinstance(peer, tuple) and peer else None
         session: _ClientSession | None = None
         try:
+            if self._allowed_networks is not None:
+                if not isinstance(peer_ip, str) or not is_peer_allowed(
+                    peer_ip, self._allowed_networks
+                ):
+                    _LOGGER.warning(
+                        "Rejecting EcoFlow MQTT connection from unauthorized peer %s",
+                        peer,
+                    )
+                    return
+
             while True:
                 read_timeout = (
                     max(float(session.keepalive) * 2.0, 30.0)
@@ -283,6 +354,20 @@ class EcoFlowMqttServer:
                             raise ValueError("Truncated MQTT CONNECT properties")
                         idx += props_len
                     client_id, idx = _decode_utf8(body, idx)
+                    if self._allowed_client_ids is not None:
+                        if not client_id or client_id.upper() not in self._allowed_client_ids:
+                            _LOGGER.warning(
+                                "Rejecting EcoFlow MQTT CONNECT with unauthorized client_id=%r from %s",
+                                client_id,
+                                peer,
+                            )
+                            if proto_ver >= 5:
+                                writer.write(b"\x20\x03\x00\x87\x00")
+                            else:
+                                writer.write(b"\x20\x02\x00\x05")
+                            await writer.drain()
+                            break
+
                     assigned_cid = False
                     if not client_id:
                         self._anon_counter += 1
